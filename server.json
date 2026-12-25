@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "fr.amacunia/bodacc-insolvency-claim-deadline",
-  "title": "Sentinelle créances FR",
-  "description": "French insolvency notices (BODACC) per company, with the creditor claim filing deadline.",
-  "version": "0.1.1",
+  "title": "BODACC Insolvency Claim Deadline Sentinel (France)",
+  "description": "Is a French company in insolvency (BODACC)? Deadlines to file a claim or to claim back goods.",
+  "version": "0.7.1",
   "websiteUrl": "https://creances.amacunia.fr/",
   "repository": {
     "url": "https://github.com/Amacunia/sentinelle-creances-mcp",

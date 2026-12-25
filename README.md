@@ -2,70 +2,60 @@
 
 **MCP server and pay-per-call API for AI agents.** For any French company (SIREN), it returns the insolvency proceedings published in the BODACC, the official gazette (safeguard, receivership, liquidation), and for each opening judgment the exact last day for a creditor to file a claim, the number of days left and the court-appointed representative to write to.
 
-- **MCP endpoint (streamable HTTP):** `https://creances.amacunia.fr/mcp`
-- **REST endpoint:** `GET https://creances.amacunia.fr/v1/creances?sirens=910759158,552081317`
-- **Free sample:** https://creances.amacunia.fr/v1/exemple
-- **Docs for agents:** https://creances.amacunia.fr/llms.txt
-- **Price:** 0.01 USDC per call (1 to 50 companies per call), paid with the [x402](https://x402.org) protocol on Base. No account, no API key, no subscription.
-- **Official MCP Registry:** `fr.amacunia/bodacc-insolvency-claim-deadline`
-
 ## Why it exists
 
 When a French company enters *sauvegarde*, *redressement judiciaire* or *liquidation judiciaire*, the opening judgment is published in the BODACC. From that day, every creditor has **two months** to file its claim with the court-appointed representative, **four months** if it does not live in the territory of the court (art. R622-24 Code de commerce). Miss it and the claim is time-barred: the money is lost.
 
 Nobody tells the creditors, except those the representative already knows. Credit managers, accountants, debt collectors and lawyers have to watch the gazette themselves, for every customer. This server does the watching and the date arithmetic: one call, up to 50 companies, every opening judgment, every open deadline.
 
+<!-- genere:debut -->
+## At a glance
+
+- **MCP endpoint (streamable HTTP):** `https://creances.amacunia.fr/mcp`
+- Service version: 0.7.1
+- **Official MCP Registry:** `fr.amacunia/bodacc-insolvency-claim-deadline`
+- **Free sample:** https://creances.amacunia.fr/v1/exemple
+- **Docs for agents:** https://creances.amacunia.fr/llms.txt and https://creances.amacunia.fr/openapi.json
+- Paid with the [x402](https://x402.org) protocol, USDC on Base. No account, no API key, no subscription.
+
 ## Tools
+
+2 paid tools, 1 free tool.
 
 | Tool | Price | What it does |
 |---|---|---|
-| `creances_lookup` | 0.01 USDC (x402) | Insolvency proceedings and open claim deadlines for 1 to 50 SIREN |
-| `creances_example` | free | A real answer (a liquidation published on 2026-11-08, computed as of 2026-11-09) to see the output shape |
+| `creances_example` | free | Free sample: real output for SIREN 910759158 as of 2026-11-09, while a claim window was open. |
+| `creances_lookup` | 0.01 USDC (x402) | Use this when checking if a French company is in insolvency proceedings and until when a creditor can file its claim. |
+| `revendication_lookup` | 0.01 USDC (x402) | Use this when a supplier, lessor or owner must know until when movable property can still be claimed back from a French company in insolvency proceedings. |
 
-**Input of `creances_lookup`:**
+## Inputs
 
-- `sirens`: 1 to 50 SIREN (9 digits, checksum validated) or SIRET (14 digits, reduced to the SIREN), comma-separated.
-- `residence` (optional): where the creditor lives. `metropole` (default, mainland France), `etranger` (abroad), or an overseas code such as `974` (La Réunion). The two-month extension applies when it differs from the territory of the court.
+### `creances_lookup`
 
-## Example output
+| Argument | Required | Description |
+|---|---|---|
+| `sirens` | yes | 1 to 50 SIREN (9 digits) or SIRET (14 digits), comma-separated |
+| `residence` | no | Where the creditor lives: metropole (default), etranger (abroad), or an overseas code (971 to 978, 986 to 988). Two more months when it differs from the court's territory |
+| `free_trial` | no | Set to true to ask for the free trial (3 calls per day per caller, shared with the web route, within a daily cap for the service). Without it, the tool asks for an x402 payment. |
 
-A liquidation ordered on 29 October 2026 by the Évreux commercial court, published in the BODACC on 8 November 2026. The claim deadline is 8 January 2027.
+### `revendication_lookup`
 
-```json
-{
-  "date_calcul": "2026-11-09",
-  "residence_creancier": "metropole",
-  "entreprises_avec_delai_ouvert": 1,
-  "resultats": [{
-    "siren": "910759158",
-    "denomination": "ALTERNATIVE",
-    "en_procedure_collective_publiee": true,
-    "delais_ouverts": [{
-      "nature": "Jugement d'ouverture de liquidation judiciaire",
-      "date_jugement": "2026-10-29",
-      "publication_bodacc": "2026-11-08",
-      "tribunal": "Greffe du Tribunal de Commerce d'Evreux",
-      "annonce": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202602152607",
-      "date_limite_declaration": "2027-01-08",
-      "jours_restants": 60,
-      "delai_ouvert": true,
-      "report_possible_jour_chome": null,
-      "releve_de_forclusion_jusqu_au": "2027-05-08",
-      "texte_du_jugement": "Jugement prononçant la liquidation judiciaire, … désignant liquidateur SELARL …"
-    }],
-    "nombre_annonces": 1
-  }],
-  "marche_a_suivre": "Adresser la déclaration au mandataire judiciaire ou au liquidateur nommé dans le jugement…",
-  "source": "BODACC, DILA (Licence Ouverte) ; délais : art. R. 622-24 et L. 622-26 du code de commerce, art. 641 du code de procédure civile",
-  "avertissement": "Information, pas un conseil juridique. Seule l'annonce publiée au BODACC fait foi ; la date limite rendue n'applique pas le report des jours chômés."
-}
-```
+| Argument | Required | Description |
+|---|---|---|
+| `sirens` | yes | 1 to 50 SIREN (9 digits) or SIRET (14 digits), comma-separated |
 
-Field names are in French. `delai_ouvert` is true while a claim can still be filed; `jours_restants` is 0 once the window is closed; `texte_du_jugement` names the liquidator or representative; `marche_a_suivre` (how to file, in French) appears only when a window is open. `dernier_evenement` gives the latest insolvency notice of any kind, such as a closure.
+## HTTP routes
+
+Every route is paid with x402 (HTTP 402, then retry with the payment).
+
+| Route | Price | What it returns |
+|---|---|---|
+| `GET /v1/creances` | 0.01 USDC | French insolvency notices (BODACC) and creditor claim filing deadline, by SIREN |
+| `GET /v1/revendication` | 0.01 USDC | French insolvency (BODACC): deadline to claim back movable property, by SIREN |
+
+Free trial: 3 calls per day per caller with `free_trial=1` on `GET /v1/creances`.
 
 ## Connect
-
-Any MCP client can connect and call `creances_example`. Calling `creances_lookup` returns an x402 *payment required* answer: the client must support x402 payments to pay it (see below).
 
 **Claude Code**
 
@@ -89,9 +79,14 @@ claude mcp add --transport http sentinelle-creances https://creances.amacunia.fr
 
 ## Paying with x402
 
-The paid tool follows the x402 MCP convention: the first call returns the payment requirements (scheme `exact`, network Base `eip155:8453`, asset USDC, amount `10000` = 0.01 USDC); the client signs a payment, puts it in the request `_meta` under `x402/payment`, and calls again. The payment is settled only if the tool succeeds: invalid input is never charged.
+The paid tools follow the x402 MCP convention: the first call returns the payment requirements (scheme `exact`, network Base `eip155:8453`, asset USDC); the client signs a payment, puts it in the request `_meta` under `x402/payment`, and calls again. The payment is settled only if the tool succeeds.
 
-A minimal Python client with the official `x402` SDK is in [`examples/pay_mcp.py`](examples/pay_mcp.py). The same service is also sold over plain HTTP (`GET /v1/creances`, HTTP 402 then retry), which every x402 HTTP client supports.
+A minimal Python client is in [`examples/pay_mcp.py`](examples/pay_mcp.py):
+
+```bash
+PRIVATE_KEY=0x... uv run examples/pay_mcp.py 910759158,552081317
+```
+<!-- genere:fin -->
 
 ## Data and limits
 
