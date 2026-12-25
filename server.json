@@ -5,6 +5,15 @@
   "description": "Is a French company in insolvency (BODACC)? Deadlines to file a claim or to claim back goods.",
   "version": "0.7.1",
   "websiteUrl": "https://creances.amacunia.fr/",
+  "icons": [
+    {
+      "src": "https://creances.amacunia.fr/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "256x256"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/Amacunia/sentinelle-creances-mcp",
     "source": "github"
